@@ -13,6 +13,7 @@ Chaque projet est un sujet complet (énoncé Markdown et PDF, code fourni, indic
 | Assaut d'Hyrule | [hyruleAttack/](hyruleAttack/) | Python | Un vérificateur de sudoku résolu | Console + correcteur |
 | Défense d'Hyrule | [hyruleDefense/](hyruleDefense/) | Python | Un résolveur de sudoku | Sceau 2D / 3D |
 | Feu Tricolore | [feuTricolore/](feuTricolore/) | Python | Les feux d'un carrefour, en 5 niveaux | Carrefour 3D |
+| Le Saut du Lutin | [sautLutin/](sautLutin/) | Python | Toutes les règles d'un jeu de plateformes de Noël, en 7 étapes et 2 bonus | Jeu 2D jouable |
 
 [createSubject/](createSubject/) contient l'outil de création de sujet de l'IDE, et [scenePalette.js](scenePalette.js) les helpers de couleur partagés par les scènes 3D (ils lisent les couleurs du thème actif).
 
