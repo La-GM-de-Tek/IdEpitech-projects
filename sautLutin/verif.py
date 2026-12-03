@@ -17,7 +17,11 @@ _SAUT_CAS_ATTERRIT = (
     ((180, 95, 105, 180, 100), False, "le lutin monte : il traverse la branche par en dessous"),
     ((180, 140, 128, 180, 100), False, "le lutin descend, mais il est encore au-dessus de la branche"),
     ((180, 60, 48, 180, 100), False, "le lutin est déjà sous la branche"),
+    ((300, 255, 245, 280, 250), True, "le lutin tombe sur une autre branche, plus haut et plus à droite"),
+    ((180, 255, 245, 280, 250), False, "le lutin est bien trop à gauche de cette autre branche"),
 )
+
+_SAUT_CAS_PILE = ((180, 105, 100, 180, 100), (180, 100, 90, 180, 100))
 
 
 def _saut_tester(nom, *args, forme="nombre"):
@@ -131,6 +135,14 @@ def _saut_verifier_atterrit():
     for (args, attendu, situation), valeur in zip(_SAUT_CAS_ATTERRIT, reponses):
         if valeur != attendu:
             return "erreur", [f"❌ atterrit : {_saut_appel_texte('atterrit', args)} renvoie {valeur}, alors que {situation}. Il faudrait renvoyer {attendu}."]
+    pile = []
+    for args in _SAUT_CAS_PILE:
+        valeur, erreur = _saut_tester("atterrit", *args, forme="booleen")
+        if erreur:
+            return "erreur", [f"❌ atterrit : {erreur}"]
+        pile.append(valeur)
+    if not any(pile):
+        return "erreur", [f"❌ atterrit : {_saut_appel_texte('atterrit', _SAUT_CAS_PILE[0])} renvoie False, alors que les pieds du lutin arrivent pile sur la branche. Il faudrait renvoyer True. Attention : avec <, deux valeurs égales ne comptent pas ; avec <=, si."]
     return "ok", ["✅ atterrit : ton lutin rebondit sur les branches !"]
 
 

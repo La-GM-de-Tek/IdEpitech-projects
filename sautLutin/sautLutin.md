@@ -280,29 +280,5 @@ Quand `touche` vaut `"aucune"`, le lutin doit **ralentir petit à petit**. L'ast
 - **Un jeu de plus en plus dur :** dans `nouvelle_branche`, utilise `y_derniere` pour écarter les branches quand le lutin monte. Par exemple, au-dessus de 3000 pixels, tire l'écart entre 50 et 95. Il doit toujours rester plus petit que la hauteur du saut !
 - **Espionne ton jeu :** ajoute un `print()` dans une de tes fonctions, par exemple `print(x)` dans `deplacer`. Ce qu'il affiche apparaît à droite du jeu, dans le cadre **TES PRINT() PENDANT LE JEU**.
 - **Change les réglages :** une gravité plus faible, un lutin plus rapide, des branches plus serrées... Chaque nombre de ton code change la façon de jouer.
-- **Organise un tournoi :** qui fait le meilleur record de la salle ?
 
 > Va montrer ton jeu et ton record à un Manta !
-
-## Mémo Python
-
-| Je veux... | J'écris |
-| --- | --- |
-| ranger une valeur | `vies = 3` |
-| écrire un texte | `"bonjour"` (entre guillemets) |
-| créer une fonction | `def nom(parametre):` puis le code décalé en dessous |
-| renvoyer un résultat | `return resultat` |
-| tester une condition | `if x < 0:` puis `elif ...:` puis `else:` |
-| comparer | `==` égal, `!=` différent, `<`, `>`, `<=`, `>=` |
-| relier deux conditions | `and` (les deux vraies), `or` (au moins une vraie) |
-| tirer au hasard | `random.randint(1, 6)` |
-| renvoyer deux valeurs | `return x, y` |
-| afficher une valeur | `print(x)` |
-
-Les erreurs les plus fréquentes :
-
-- oublier les deux-points `:` à la fin d'une ligne `def`, `if`, `elif` ou `else` ;
-- oublier de décaler le code sous un `def` ou un `if` ;
-- oublier les guillemets autour d'un texte ;
-- écrire `=` au lieu de `==` dans une condition ;
-- mettre un `return` dans un `if` alors qu'il doit être après, à la hauteur du `if`.
