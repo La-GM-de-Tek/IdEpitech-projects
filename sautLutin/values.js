@@ -1,9 +1,32 @@
 import commun from "./commun.py?raw";
 import verif from "./verif.py?raw";
+import verifAvance from "./verif_avance.py?raw";
 
-export const beforeSautLutin = commun + verif;
+export const beforeSautLutin = commun + verifAvance + verif;
 
 export const afterSautLutin = "_saut_verifier()";
+
+export const afterSautLutinAvance = "_saut_verifier_avance()";
+
+export const starterSautLutinAvance = `# ----- Piste avancée -----
+
+
+# Piste avancée, étape 1 : la parade
+def parade(images, vitesse_y):
+    return vitesse_y
+
+
+# Piste avancée, étape 2 : la classe Branche
+
+
+# Piste avancée, étape 3 : les branches fragiles et les trampolines
+
+
+# Piste avancée, étape 4 : les branches mobiles et éphémères
+
+
+# Piste avancée, étape 5 : les bonshommes de neige
+`;
 
 export const explanationSautLutin = `import random
 
@@ -163,3 +186,89 @@ export const stepsSautLutin = [
 ];
 
 export const hintsSautLutin = stepsSautLutin.flatMap((step) => step.hints);
+
+export const stepsSautLutinAvance = [
+  {
+    id: "parade",
+    title: "La parade",
+    goal: "Complète parade(images, vitesse_y) : si le joueur appuie sur Espace juste après un rebond, le lutin bondit beaucoup plus haut.",
+    hints: [
+      "images compte les images depuis le dernier rebond : 0 au moment du rebond, puis 1, 2, 3… Une parade réussie, c'est quand images est petit.",
+      "La fenêtre doit être courte : si images vaut 2 ou moins, renvoie une vitesse plus grande que vitesse_y. Sinon, renvoie vitesse_y sans la changer.",
+      "if images <= 2: return vitesse_y + 8, puis return vitesse_y en dehors du if.",
+    ],
+    check: (out) => valide(out, "parade"),
+  },
+  {
+    id: "classe",
+    title: "La classe Branche",
+    goal: "Crée la classe Branche (x, y, largeur, solide, atterrit, rebond, avancer), et fais renvoyer une Branche à nouvelle_branche.",
+    hints: [
+      "Une classe est un moule à objets. __init__ range les valeurs de chaque objet dans self, comme self.x = x. Chaque méthode reçoit self en premier paramètre.",
+      "atterrit(self, x, y_avant, y_apres) reprend ta fonction atterrit, avec self.x, self.y et self.largeur / 2 à la place de branche_x, branche_y et 35. Elle renvoie False si self.solide est False.",
+      "rebond(self) renvoie 15, et avancer(self) contient juste pass. Dans nouvelle_branche, remplace return x, y par return Branche(x, y).",
+    ],
+    check: (out) => valide(out, "classe"),
+  },
+  {
+    id: "speciales",
+    title: "Fragile et trampoline",
+    goal: "Crée BrancheFragile, qui se casse après un rebond, et BrancheTrampoline, qui fait sauter bien plus haut. nouvelle_branche en crée quelques-unes au hasard.",
+    hints: [
+      "class BrancheFragile(Branche): crée une classe fille, qui sait déjà tout faire comme Branche. Tu n'écris que les méthodes qui changent.",
+      "Dans BrancheFragile, réécris rebond : il passe self.solide à False, puis renvoie super().rebond(). Dans BrancheTrampoline, rebond renvoie 25.",
+      "Dans nouvelle_branche : tirage = random.randint(1, 10), puis if tirage == 1: return BrancheFragile(x, y), if tirage == 2: return BrancheTrampoline(x, y), et enfin return Branche(x, y).",
+    ],
+    check: (out) => valide(out, "speciales"),
+  },
+  {
+    id: "vivantes",
+    title: "Mobile et éphémère",
+    goal: "Crée BrancheMobile, qui glisse de gauche à droite, et BrancheEphemere, qui disparaît 2 secondes après un rebond.",
+    hints: [
+      "Le jeu appelle avancer à chaque image, pour chaque branche. C'est là que tes branches changent : elles bougent, ou comptent le temps.",
+      "BrancheMobile : dans __init__, appelle super().__init__(x, y) puis crée self.vitesse = 2. Dans avancer, ajoute la vitesse à self.x, et inverse-la (self.vitesse = -self.vitesse) quand la branche touche un bord.",
+      "BrancheEphemere : self.minuteur = -1 dans __init__. Dans rebond, si self.minuteur < 0, mets-le à 120. Dans avancer, s'il est plus grand que 0, enlève 1 ; quand il arrive à 0, écris self.solide = False.",
+    ],
+    check: (out) => valide(out, "vivantes"),
+  },
+  {
+    id: "ennemis",
+    title: "Les bonshommes de neige",
+    goal: "Crée la classe BonhommeDeNeige (avancer, touche, ecrase) et la fonction nouvel_ennemi(y). Le lutin les écrase en leur sautant dessus, mais les toucher autrement, c'est perdu !",
+    hints: [
+      "Le bonhomme est une boîte de 40 pixels de large et 50 de haut, centrée sur (self.x, self.y). Le lutin est une boîte de 20 pixels de large et 50 de haut, posée sur ses pieds (x, y).",
+      "Deux boîtes se touchent si elles se chevauchent en x et en y : abs(x - self.x) < 30 and self.y - 75 < y < self.y + 25. Pour ecrase, reprends atterrit avec le haut du bonhomme, self.y + 25.",
+      "nouvel_ennemi : if y > 1500 and random.randint(1, 12) == 1: return BonhommeDeNeige(random.randint(40, 320), y + 40), puis return None. Son avancer ressemble à celle de BrancheMobile.",
+    ],
+    check: (out) => valide(out, "ennemis"),
+  },
+  {
+    id: "difficulte",
+    title: "Un sapin de plus en plus dur",
+    bonus: true,
+    goal: "Plus le lutin monte, plus nouvelle_branche crée de branches spéciales, et plus nouvel_ennemi crée de bonshommes de neige.",
+    hints: [
+      "La hauteur est dans y_derniere (et dans y pour nouvel_ennemi). Calcule une chance, en pourcentage, qui grandit avec elle.",
+      "chance = min(60, 5 + y_derniere / 150) donne 5 % en bas du sapin, puis de plus en plus, jusqu'à 60 %. Compare-la à random.randint(1, 100).",
+      "if random.randint(1, 100) <= chance: renvoie une branche spéciale (random.choice([BrancheFragile, BrancheTrampoline, BrancheMobile, BrancheEphemere]) en tire une classe au hasard), sinon une Branche. Fais pareil dans nouvel_ennemi.",
+    ],
+    check: (out) => valide(out, "difficulte"),
+  },
+  {
+    id: "boules",
+    title: "Renvoyer les boules de neige",
+    bonus: true,
+    goal: "Crée la classe BouleDeNeige et la méthode lancer des bonshommes : ils visent le lutin, qui leur renvoie les boules avec Espace.",
+    hints: [
+      "BouleDeNeige(x, y, vx, vy) avance de vx et vy à chaque image. Son touche ressemble à celui du bonhomme, avec une boule de 12 pixels. renvoyer inverse sa vitesse.",
+      "Le jeu appelle lancer(self, x, y) à chaque image : compte les images avec self.attente, et ne renvoie une boule que quand le compteur arrive à 0. Le reste du temps, renvoie None.",
+      "Pour viser : dx = x - self.x, dy = y + 25 - self.y, d = math.hypot(dx, dy), puis return BouleDeNeige(self.x, self.y, dx / d * 4, dy / d * 4). N'oublie pas import math en haut du code.",
+    ],
+    check: (out) => valide(out, "boules"),
+  },
+];
+
+export const hintsSautLutinAvance = stepsSautLutinAvance.flatMap(
+  (step) => step.hints,
+);

@@ -13,7 +13,7 @@ Chaque projet est un sujet complet (énoncé Markdown et PDF, code fourni, indic
 | Assaut d'Hyrule | [hyruleAttack/](hyruleAttack/) | Python | Un vérificateur de sudoku résolu | Console + correcteur |
 | Défense d'Hyrule | [hyruleDefense/](hyruleDefense/) | Python | Un résolveur de sudoku | Sceau 2D / 3D |
 | Feu Tricolore | [feuTricolore/](feuTricolore/) | Python | Les feux d'un carrefour, en 5 niveaux | Carrefour 3D |
-| Le Saut du Lutin | [sautLutin/](sautLutin/) | Python | Toutes les règles d'un jeu de plateformes de Noël, en 7 étapes et 2 bonus | Jeu 2D jouable |
+| Le Saut du Lutin | [sautLutin/](sautLutin/) | Python | Toutes les règles d'un jeu de plateformes de Noël, en 7 étapes et 2 bonus, puis une piste avancée (classes, héritage, collisions) | Jeu 2D jouable |
 
 [createSubject/](createSubject/) contient l'outil de création de sujet de l'IDE, et [scenePalette.js](scenePalette.js) les helpers de couleur partagés par les scènes 3D (ils lisent les couleurs du thème actif).
 
@@ -23,6 +23,7 @@ Chaque projet est un sujet complet (énoncé Markdown et PDF, code fourni, indic
 monProjet/
 ├── monProjet.md     # énoncé (source du PDF)
 ├── monProjet.pdf    # énoncé affiché dans l'IDE
+├── monProjetAvance.md / .pdf  # énoncé de la piste avancée (optionnel)
 ├── assets/          # images de l'énoncé
 ├── values.js        # explication, indices, sorties attendues
 ├── helpers.py       # code injecté avant celui de l'élève (importé avec ?raw)
@@ -31,6 +32,8 @@ monProjet/
 ```
 
 Les visualiseurs reçoivent `{ lines, status, onClear, project }` de l'IDE et appellent `saveCompletion(project.id, gold)` quand l'élève réussit.
+
+Un projet à étapes peut aussi proposer une **piste avancée** : quand l'élève a validé toutes les étapes et tous les bonus, l'IDE le félicite et lui propose un nouveau sujet et de nouvelles étapes, en gardant son code. Voir [CONTRIBUTING.md](CONTRIBUTING.md#ajouter-une-piste-avancée).
 
 ## Utilisation dans IdEpitech
 
@@ -52,3 +55,5 @@ Les nouveaux sujets et les corrections sont les bienvenus. Voir [CONTRIBUTING.md
 ## Licence
 
 [MIT](LICENSE.md) © La GM de Tek
+
+Exception : [sautLutin/assets/parade.ogg](sautLutin/assets/parade.ogg) est un son du jeu ULTRAKILL (© New Blood Interactive), utilisé comme clin d'œil pour la parade. Il n'est pas couvert par la licence MIT et reste la propriété de ses auteurs.

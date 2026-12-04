@@ -398,6 +398,46 @@ def parse_markdown(text, base_dir="."):
 SUBJECT_TITLE = "Sujet"
 
 
+def _cover_diagonal_x(width, height, y):
+    return width * 0.62 * max(0.0, y - height * 0.32) / (height * 0.68)
+
+
+def _draw_cover_title(canvas, width, height):
+    right = width - 2.2 * cm
+    baseline = height * 0.42
+    size = 26
+
+    def fits(text, y, size):
+        left = _cover_diagonal_x(width, height, y + size * 0.75) + 0.6 * cm
+        return canvas.stringWidth(text, FONT_BOLD, size) <= right - left
+
+    lines = [SUBJECT_TITLE]
+    if not fits(SUBJECT_TITLE, baseline, size):
+        words = SUBJECT_TITLE.split(" ")
+        best = None
+        for i in range(1, len(words)):
+            first, second = " ".join(words[:i]), " ".join(words[i:])
+            if not (fits(first, baseline + size * 1.25, size) and fits(second, baseline, size)):
+                continue
+            widest = max(
+                canvas.stringWidth(first, FONT_BOLD, size),
+                canvas.stringWidth(second, FONT_BOLD, size),
+            )
+            score = (0 if first.endswith((",", ":", ";")) else 1, widest)
+            if best is None or score < best[0]:
+                best = (score, [first, second])
+        if best:
+            lines = best[1]
+        else:
+            while size > 12 and not fits(SUBJECT_TITLE, baseline, size):
+                size -= 1
+
+    canvas.setFont(FONT_BOLD, size)
+    for i, line in enumerate(lines):
+        y = baseline + (len(lines) - 1 - i) * size * 1.25
+        canvas.drawRightString(right, y, line)
+
+
 def draw_cover(canvas, doc):
     width, height = A4
     canvas.saveState()
@@ -417,8 +457,7 @@ def draw_cover(canvas, doc):
     canvas.drawString(2.2 * cm, height - 4.0 * cm, "EPITECH")
 
     canvas.setFillColor(NAVY)
-    canvas.setFont(FONT_BOLD, 26)
-    canvas.drawRightString(width - 2.2 * cm, height * 0.42, SUBJECT_TITLE)
+    _draw_cover_title(canvas, width, height)
     canvas.setStrokeColor(NAVY)
     canvas.setLineWidth(1)
     canvas.line(
