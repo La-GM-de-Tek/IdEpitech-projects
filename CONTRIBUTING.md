@@ -30,12 +30,40 @@ Pour proposer vos changements, forkez ce repo et ajoutez votre fork comme remote
 4. Si le projet a besoin d'un visualiseur, ajoutez `monProjet.jsx` et chargez la scène 3D avec un `import()` dynamique pour ne pas alourdir le bundle. Utilisez [scenePalette.js](scenePalette.js) pour que les couleurs suivent le thème.
 5. Déclarez le projet dans IdEpitech (`frontend/src/datas/guidedProjets.jsx`). Ce changement est une PR séparée sur [La-GM-de-Tek/IdEpitech](https://github.com/La-GM-de-Tek/IdEpitech), qui met aussi à jour le commit du sous-module.
 
+## Ajouter une piste avancée
+
+Un projet à étapes peut proposer une piste avancée, pour les élèves qui vont plus vite. Elle se débloque quand toutes les étapes et tous les bonus de la piste principale sont validés : l'IDE affiche une popup de félicitations, puis un bouton **Principale / Avancée** à côté des étapes. L'élève garde son code : seuls le sujet, les étapes, les indices et la vérification changent.
+
+Rien à coder côté IDE : ajoutez un champ `advanced` au projet dans `frontend/src/datas/guidedProjets.jsx`.
+
+```js
+{
+  id: "mon-projet",
+  // ... la piste principale, inchangée
+  steps: stepsMonProjet,
+  advanced: {
+    subject: MonProjetAvanceSubject, // PDF de la piste avancée
+    steps: stepsMonProjetAvance, // mêmes règles que steps (check, bonus, hints...)
+    afterCode: "_verifier_avance()", // optionnel, remplace afterCode
+    starterCode: "# ----- Piste avancée -----\n", // optionnel, ajouté une fois à la fin du code
+    pitch: "Une phrase qui donne envie d'y aller.", // texte de la popup
+  },
+}
+```
+
+- Les autres champs du projet peuvent aussi être remplacés dans `advanced` (`beforeCode`, `component`...). Sans `hints`, les indices sont ceux des étapes avancées.
+- La progression avancée est enregistrée sous l'id `mon-projet-avance`. Le code, lui, reste celui de `mon-projet`.
+- La piste avancée part d'une solution complète de la piste principale : sa vérification ne doit tester que les nouvelles étapes, et ne pas faire échouer les anciennes.
+
+[sautLutin/](sautLutin/) en est un exemple complet (`sautLutinAvance.md`, `verif_avance.py`, `stepsSautLutinAvance` dans `values.js`).
+
 ## Avant d'ouvrir la PR
 
 - [ ] Une solution correcte passe le projet, une solution fausse échoue.
 - [ ] Le niveau « gold » (s'il existe) n'est accordé que pour la bonne raison.
 - [ ] `npm run lint` et `npm run build` passent dans `IdEpitech/frontend`.
 - [ ] L'énoncé `.md` et le `.pdf` disent la même chose.
+- [ ] Si le projet a une piste avancée : elle se valide étape par étape en partant d'une solution complète de la piste principale.
 - [ ] Le visualiseur reste lisible en thème clair et en thème sombre.
 
 ## Commits

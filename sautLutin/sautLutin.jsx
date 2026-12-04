@@ -102,6 +102,11 @@ function lireExecution(lines, decalage, code) {
   return { numero, resultats, sortie, erreur: null };
 }
 
+const FINS = {
+  ennemi: "S'EST FAIT ATTRAPER !",
+  boule: "A PRIS UNE BOULE DE NEIGE !",
+};
+
 const TONS = {
   stdout: "var(--text)",
   result: "var(--success)",
@@ -137,6 +142,7 @@ export default function SautLutin({ lines, status, onClear, project, code }) {
     [running, lines, decalage, code],
   );
   const jouable = Boolean(execution?.resultats) && code != null;
+  const parade = Boolean(execution?.resultats?.parade);
   const numero = execution?.numero ?? 0;
   const cleResultats = JSON.stringify(execution?.resultats ?? null);
 
@@ -152,6 +158,7 @@ export default function SautLutin({ lines, status, onClear, project, code }) {
     indice: null,
     dehors: false,
     nom: null,
+    cause: null,
     score: 0,
     record: 0,
     prints: [],
@@ -233,7 +240,7 @@ export default function SautLutin({ lines, status, onClear, project, code }) {
       <Carte
         tone="var(--gold)"
         icon="trophy"
-        titre={`${(vue.nom ?? "le lutin").toUpperCase()} EST TOMBÉ !`}
+        titre={`${(vue.nom ?? "le lutin").toUpperCase()} ${FINS[vue.cause] ?? "EST TOMBÉ !"}`}
       >
         <p className="mb-3 text-sm">
           Score : <strong>{vue.score}</strong> · record :{" "}
@@ -309,7 +316,7 @@ export default function SautLutin({ lines, status, onClear, project, code }) {
             ref={sceneRef}
             tabIndex={0}
             role="application"
-            aria-label="Jeu du Saut du Lutin : flèches gauche et droite pour bouger, Espace pour rejouer"
+            aria-label={`Jeu du Saut du Lutin : flèches gauche et droite pour bouger, Espace pour ${parade ? "parer ou " : ""}rejouer`}
             className="relative overflow-hidden rounded-xl border border-[var(--border)] shadow-[var(--shadow-md)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             style={{ width: taille.l, height: taille.h }}
           >
@@ -351,7 +358,8 @@ export default function SautLutin({ lines, status, onClear, project, code }) {
               <kbd className="kbd">←</kbd>
               <kbd className="kbd">→</kbd> ou <kbd className="kbd">Q</kbd>
               <kbd className="kbd">D</kbd> pour bouger,{" "}
-              <kbd className="kbd">Espace</kbd> pour rejouer.
+              <kbd className="kbd">Espace</kbd> pour{" "}
+              {parade ? "parer en jeu, et pour rejouer." : "rejouer."}
             </p>
           </section>
 
