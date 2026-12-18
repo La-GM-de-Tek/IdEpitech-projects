@@ -222,4 +222,4 @@ Puis ajoute une méthode `lancer(self, x, y)` à `BonhommeDeNeige`. Le jeu l'app
 - **Un boss :** un `Krampus`, classe fille de `BonhommeDeNeige`, qui apparaît vers 10 000 pixels, bouge plus vite et lance trois boules à la fois.
 - **Tes propres branches :** invente une nouvelle classe fille de `Branche`, comme une branche qui monte et descend. Le jeu la dessinera comme une branche normale.
 
-> Va montrer ton jeu à un Manta : il voudra sûrement battre ton record !
+> Va montrer ton jeu à un Cobra : il voudra sûrement battre ton record !
