@@ -241,7 +241,7 @@ function Labyrinth3DStage({
       engineRef.current = null;
       canvas?.remove();
     };
-  }, [run]);
+  }, [run, hostRef]);
 
   useEffect(() => engineRef.current?.setDelay(delay), [delay]);
   useEffect(() => engineRef.current?.setCamera?.(camera), [camera]);

@@ -263,7 +263,7 @@ function Seal3DStage({
       engineRef.current = null;
       canvas.remove();
     };
-  }, [given]);
+  }, [given, hostRef]);
 
   useEffect(() => engineRef.current?.update(state), [state]);
 
@@ -287,7 +287,7 @@ export default function HyruleDefense({ lines, status, onClear, project }) {
   );
   const error = parsed?.error ?? null;
   const run = error ? null : parsed;
-  const snapshots = run?.snapshots ?? [];
+  const snapshots = useMemo(() => run?.snapshots ?? [], [run]);
   const total = snapshots.length;
   const difficulty = run?.difficulty ?? null;
 
