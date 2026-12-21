@@ -60,7 +60,7 @@ Après chaque clic sur **Exécuter**, le panneau **VÉRIFICATION**, à droite du
 
 Si Python ne comprend pas ton code, le jeu affiche une carte **ERREUR PYTHON** avec le numéro de la ligne et un conseil. Pendant que tu joues, des bulles jaunes te disent aussi quelle fonction compléter ensuite.
 
-> Bloqué ? Le bouton Indices, en bas à droite, donne jusqu'à 3 indices par étape, du plus vague au plus précis. Et un Manta est toujours là pour t'aider !
+> Bloqué ? Le bouton Indices, en bas à droite, donne jusqu'à 3 indices par étape, du plus vague au plus précis. Et un Cobra est toujours là pour t'aider !
 
 ## Étape 1 : Habille ton lutin
 
@@ -281,4 +281,4 @@ Quand `touche` vaut `"aucune"`, le lutin doit **ralentir petit à petit**. L'ast
 - **Espionne ton jeu :** ajoute un `print()` dans une de tes fonctions, par exemple `print(x)` dans `deplacer`. Ce qu'il affiche apparaît à droite du jeu, dans le cadre **TES PRINT() PENDANT LE JEU**.
 - **Change les réglages :** une gravité plus faible, un lutin plus rapide, des branches plus serrées... Chaque nombre de ton code change la façon de jouer.
 
-> Va montrer ton jeu et ton record à un Manta !
+> Va montrer ton jeu et ton record à un Cobra !

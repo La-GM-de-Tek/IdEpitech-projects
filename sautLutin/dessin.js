@@ -6,6 +6,10 @@ const GUIRLANDE = ["#ff5d6c", "#ffd25a", "#6ee7b7", "#7cc4ff"];
 const SANS_BONNET = "#c6cedb";
 const SANS_TUNIQUE = "#aeb7c6";
 const TENUE_ACCUEIL = { nom: null, bonnet: "#d62839", tunique: "#2f9e4f" };
+const OR = "#ffd25a";
+const GLACE = "#cfe8ff";
+const BUSTE = 28;
+const DUREE_FLASH = 0.17;
 
 function hasard(graine) {
   let a = graine >>> 0;
@@ -27,11 +31,11 @@ function nuance(hex, k) {
   return `rgb(${canal(16)}, ${canal(8)}, ${canal(0)})`;
 }
 
-function nouveauFlocon(r, partout) {
+function nouveauFlocon(r, y) {
   const proche = r() < 0.3;
   return {
     x: r() * LARGEUR,
-    y: partout ? r() * HAUTEUR : -6,
+    y,
     v: proche ? 38 + r() * 30 : 14 + r() * 18,
     t: proche ? 1.6 + r() * 1.2 : 0.7 + r() * 0.8,
     phase: r() * Math.PI * 2,
@@ -51,8 +55,11 @@ export function creerDecor() {
       phase: r() * Math.PI * 2,
       taille: r() < 0.15 ? 1.6 : 0.9,
     })),
-    flocons: Array.from({ length: 80 }, () => nouveauFlocon(r, true)),
+    flocons: Array.from({ length: 80 }, () => nouveauFlocon(r, r() * HAUTEUR)),
     particules: [],
+    textes: [],
+    flash: null,
+    secousse: null,
     secousses: new Map(),
     camPrecedente: 0,
   };
@@ -76,6 +83,66 @@ export function etatAccueil() {
       [5, 70, 450, 70, "branche"],
     ],
   };
+}
+
+function eclats(decor, x, y, { nombre, couleur, vitesse, duree, rayon, gravite = 260, montee = 0 }) {
+  for (let i = 0; i < nombre; i += 1) {
+    const angle = decor.r() * Math.PI * 2;
+    const force = vitesse * (0.35 + decor.r() * 0.65);
+    decor.particules.push({
+      x,
+      y,
+      vx: Math.cos(angle) * force,
+      vy: Math.sin(angle) * force + montee,
+      vie: 0,
+      duree: duree * (0.6 + decor.r() * 0.6),
+      rayon: rayon * (0.6 + decor.r() * 0.8),
+      couleur,
+      gravite,
+    });
+  }
+}
+
+function annoncer(decor, texte, x, y, reel, couleur) {
+  decor.textes.push({ texte, x, y, debut: reel, duree: 0.9, couleur });
+}
+
+export function ajouterEvenements(decor, evenements, reel) {
+  for (const evenement of evenements ?? []) {
+    const [type] = evenement;
+    if (type === "parade" || type === "contre") {
+      const [, x, y] = evenement;
+      const cy = type === "parade" ? y + BUSTE : y;
+      decor.flash = { debut: reel, x, y: cy };
+      decor.secousse = { debut: reel + DUREE_FLASH, duree: 0.22, force: 4 };
+      eclats(decor, x, cy, { nombre: 26, couleur: OR, vitesse: 260, duree: 0.45, rayon: 2.2, gravite: 120 });
+      eclats(decor, x, cy, { nombre: 10, couleur: "#ffffff", vitesse: 180, duree: 0.35, rayon: 1.8, gravite: 120 });
+      annoncer(decor, type === "parade" ? "PARADE !" : "RENVOYÉE !", x, y + 74, reel, OR);
+    } else if (type === "ecrase" || type === "detruit") {
+      const [, x, y] = evenement;
+      decor.secousse = { debut: reel, duree: 0.16, force: 2.5 };
+      eclats(decor, x, y, { nombre: 22, couleur: "#f4f8ff", vitesse: 150, duree: 0.6, rayon: 2.6, montee: 60 });
+      eclats(decor, x, y + 20, { nombre: 5, couleur: "#2b2b33", vitesse: 120, duree: 0.6, rayon: 2.4, montee: 90 });
+      if (type === "detruit") eclats(decor, x, y, { nombre: 14, couleur: OR, vitesse: 200, duree: 0.4, rayon: 1.8 });
+      annoncer(decor, type === "ecrase" ? "PAF !" : "BOUM !", x, y + 44, reel, "#ffffff");
+    } else if (type === "casse") {
+      const [, , x, y, largeur, genre] = evenement;
+      const glace = genre === "fragile";
+      for (let i = 0; i < 14; i += 1) {
+        decor.particules.push({
+          x: x + (decor.r() - 0.5) * largeur,
+          y: y - 4,
+          vx: (decor.r() - 0.5) * 70,
+          vy: 20 + decor.r() * 50,
+          vie: 0,
+          duree: 0.6 + decor.r() * 0.5,
+          rayon: glace ? 1.6 + decor.r() * 2.2 : 2 + decor.r() * 3,
+          couleur: glace ? GLACE : "#ffffff",
+          gravite: glace ? 420 : 140,
+        });
+      }
+    }
+  }
 }
 
 export function ajouterRebonds(decor, etat, ids, temps) {
@@ -277,17 +344,143 @@ function sol(ctx, y) {
   ctx.fillRect(0, y + 40, LARGEUR, HAUTEUR);
 }
 
+function brancheFragile(ctx, gauche, haut, l, id) {
+  ctx.fillStyle = "rgba(200, 232, 255, 0.85)";
+  for (let i = 4; i < l - 4; i += 9) {
+    const longueur = 5 + ((id * 7 + i) % 6);
+    ctx.beginPath();
+    ctx.moveTo(gauche + i - 2.5, haut + 8);
+    ctx.lineTo(gauche + i, haut + 8 + longueur);
+    ctx.lineTo(gauche + i + 2.5, haut + 8);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = "rgba(170, 215, 250, 0.92)";
+  ctx.beginPath();
+  ctx.roundRect(gauche, haut, l, 10, 4);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+  ctx.beginPath();
+  ctx.roundRect(gauche + 3, haut + 1.5, l - 6, 2.5, 1.2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(60, 110, 170, 0.85)";
+  ctx.lineWidth = 1;
+  for (const k of [0.32, 0.68]) {
+    const cx = gauche + l * k;
+    ctx.beginPath();
+    ctx.moveTo(cx - 2, haut + 1);
+    ctx.lineTo(cx + 2, haut + 4);
+    ctx.lineTo(cx - 1, haut + 6);
+    ctx.lineTo(cx + 3, haut + 9.5);
+    ctx.stroke();
+  }
+}
+
+function brancheTrampoline(ctx, x, gauche, haut, l) {
+  ctx.fillStyle = "#a81d2c";
+  ctx.fillRect(gauche, haut + 3, l, 13);
+  ctx.fillStyle = "#d62839";
+  ctx.fillRect(gauche, haut, l, 12);
+  ctx.fillStyle = "#e8505e";
+  ctx.fillRect(gauche, haut, l, 3);
+  ctx.fillStyle = "#f4c542";
+  ctx.fillRect(x - 3, haut, 6, 16);
+  ctx.fillRect(gauche, haut + 5, l, 3.5);
+  ctx.strokeStyle = "#f4c542";
+  ctx.lineWidth = 2.5;
+  for (const cote of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(x + cote * 6, haut - 3, 6, 3.5, cote * 0.5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#e0a81f";
+  ctx.beginPath();
+  ctx.arc(x, haut - 1, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function brancheMobile(ctx, gauche, haut, l, temps) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(gauche, haut + 1, l, 9, 4.5);
+  ctx.fillStyle = "#fbf7f2";
+  ctx.fill();
+  ctx.clip();
+  ctx.fillStyle = "#d62839";
+  for (let i = -12; i < l + 12; i += 10) {
+    ctx.beginPath();
+    ctx.moveTo(gauche + i, haut + 11);
+    ctx.lineTo(gauche + i + 5, haut + 11);
+    ctx.lineTo(gauche + i + 12, haut);
+    ctx.lineTo(gauche + i + 7, haut);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+  ctx.beginPath();
+  ctx.roundRect(gauche + 3, haut + 2, l - 6, 2, 1);
+  ctx.fill();
+  const pulse = 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(temps * 6));
+  ctx.strokeStyle = `rgba(255, 255, 255, ${pulse})`;
+  ctx.lineWidth = 1.6;
+  for (const [bout, sens] of [
+    [gauche - 4, -1],
+    [gauche + l + 4, 1],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(bout, haut + 2);
+    ctx.lineTo(bout + sens * 3.5, haut + 5.5);
+    ctx.lineTo(bout, haut + 9);
+    ctx.stroke();
+  }
+}
+
+function brancheEphemere(ctx, gauche, haut, l, id, temps) {
+  const bosses = Math.max(4, Math.round(l / 12));
+  const pas = l / bosses;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.beginPath();
+  ctx.roundRect(gauche, haut + 2, l, 8, 4);
+  ctx.fill();
+  for (let i = 0; i < bosses; i += 1) {
+    ctx.beginPath();
+    ctx.arc(gauche + pas * (i + 0.5), haut + 3 - ((id + i) % 2) * 1.5, pas * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "rgba(190, 210, 240, 0.9)";
+  ctx.fillRect(gauche + 3, haut + 8, l - 6, 2);
+  for (let i = 0; i < 3; i += 1) {
+    const brille = 0.5 + 0.5 * Math.sin(temps * 4 + i * 2.1 + id);
+    ctx.fillStyle = `rgba(255, 250, 220, ${brille})`;
+    ctx.fillRect(gauche + l * (0.2 + i * 0.3), haut - 1 + (i % 2) * 4, 1.6, 1.6);
+  }
+}
+
 function branche(ctx, p, y, temps, decor) {
-  const [id, x, , l] = p;
+  const [id, x, , l, genre = "branche", solide = true, minuteur = null] = p;
+  if (solide === false) return;
   const depuis = decor.secousses.get(id);
   let creux = 0;
   if (depuis != null) {
     const t = temps - depuis;
     if (t > 0.3) decor.secousses.delete(id);
-    else creux = Math.sin((t / 0.3) * Math.PI) * 4;
+    else creux = Math.sin((t / 0.3) * Math.PI) * (genre === "trampoline" ? 9 : 4);
   }
   const gauche = x - l / 2;
   const haut = y + creux;
+  if (genre !== "branche") {
+    ctx.save();
+    if (minuteur > 0 && Math.floor(minuteur / (minuteur > 40 ? 8 : 4)) % 2 === 1) {
+      ctx.globalAlpha = 0.25;
+    }
+    if (genre === "fragile") brancheFragile(ctx, gauche, haut, l, id);
+    else if (genre === "trampoline") brancheTrampoline(ctx, x, gauche, haut, l);
+    else if (genre === "mobile") brancheMobile(ctx, gauche, haut, l, temps);
+    else brancheEphemere(ctx, gauche, haut, l, id, temps);
+    ctx.restore();
+    return;
+  }
 
   ctx.fillStyle = "#5a3a22";
   ctx.fillRect(gauche + 6, haut + 6, l - 12, 3);
@@ -367,7 +560,7 @@ function branche(ctx, p, y, temps, decor) {
   }
 }
 
-function lutin(ctx, x, y, dir, vy, temps, tenue) {
+function lutin(ctx, x, y, dir, vy, cligne, tenue) {
   const bonnet = tenue?.bonnet ?? SANS_BONNET;
   const tunique = tenue?.tunique ?? SANS_TUNIQUE;
   const etirement = borne(vy * 0.012, -0.12, 0.18);
@@ -454,7 +647,6 @@ function lutin(ctx, x, y, dir, vy, temps, tenue) {
   ctx.arc(7, -31.5, 1.6, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#1d1d2b";
-  const cligne = mod(temps, 3.7) < 0.12;
   for (const ox of [1.5, 5.5]) {
     ctx.beginPath();
     ctx.ellipse(ox, -35.5, 1.2, cligne ? 0.2 : 1.6, 0, 0, Math.PI * 2);
@@ -485,14 +677,184 @@ function lutin(ctx, x, y, dir, vy, temps, tenue) {
   ctx.restore();
 }
 
-function particules(ctx, decor, cam, dt) {
+function bonhomme(ctx, x, y, temps, id) {
+  const cy = y + Math.sin(temps * 3 + id) * 2;
+  const aura = ctx.createRadialGradient(x, cy, 4, x, cy, 38);
+  aura.addColorStop(0, "rgba(150, 30, 70, 0.4)");
+  aura.addColorStop(1, "rgba(150, 30, 70, 0)");
+  ctx.fillStyle = aura;
+  ctx.fillRect(x - 40, cy - 40, 80, 80);
+  ctx.fillStyle = "#3b3550";
+  for (const [dx, r] of [
+    [-11, 6],
+    [0, 8],
+    [11, 6],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(x + dx, cy + 27, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const bras = Math.sin(temps * 7 + id) * 4;
+  ctx.strokeStyle = "#5a3a22";
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  for (const cote of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(x + cote * 12, cy + 3);
+    ctx.lineTo(x + cote * 24, cy - 7 + cote * bras);
+    ctx.lineTo(x + cote * 28, cy - 12 + cote * bras);
+    ctx.moveTo(x + cote * 24, cy - 7 + cote * bras);
+    ctx.lineTo(x + cote * 29, cy - 4 + cote * bras);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#f4f8ff";
+  ctx.beginPath();
+  ctx.arc(x, cy + 10, 15, 0, Math.PI * 2);
+  ctx.arc(x, cy - 10, 10.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#c3d3ee";
+  ctx.beginPath();
+  ctx.arc(x + 4, cy + 12, 11, -0.4, 1.6);
+  ctx.fill();
+  ctx.fillStyle = "#1d1d2b";
+  for (const by of [4, 11, 18]) {
+    ctx.beginPath();
+    ctx.arc(x, cy + by, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const lueur = 0.6 + 0.4 * Math.sin(temps * 8 + id);
+  for (const cote of [-1, 1]) {
+    ctx.fillStyle = `rgba(255, 60, 60, ${0.35 * lueur})`;
+    ctx.beginPath();
+    ctx.arc(x + cote * 4, cy - 12, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ff3b3b";
+    ctx.beginPath();
+    ctx.arc(x + cote * 4, cy - 12, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#1d1d2b";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x + cote * 7.5, cy - 17.5);
+    ctx.lineTo(x + cote * 1.5, cy - 14.5);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#f08a24";
+  ctx.beginPath();
+  ctx.moveTo(x - 1.5, cy - 9.5);
+  ctx.lineTo(x + 9, cy - 8);
+  ctx.lineTo(x - 1.5, cy - 6.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#1d1d2b";
+  for (const dx of [-4, -1.5, 1.5, 4]) {
+    ctx.beginPath();
+    ctx.arc(x + dx, cy - 3 + Math.abs(dx) * -0.35, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#1d1d2b";
+  ctx.fillRect(x - 11, cy - 21, 22, 3);
+  ctx.fillRect(x - 7, cy - 33, 14, 12);
+  ctx.fillStyle = "#d62839";
+  ctx.fillRect(x - 7, cy - 24.5, 14, 2.5);
+}
+
+function bouleDeNeige(ctx, x, y, renvoyee, temps) {
+  if (renvoyee) {
+    const halo = ctx.createRadialGradient(x, y, 2, x, y, 16);
+    halo.addColorStop(0, "rgba(255, 210, 90, 0.9)");
+    halo.addColorStop(1, "rgba(255, 210, 90, 0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - 16, y - 16, 32, 32);
+  }
+  ctx.fillStyle = "#f4f8ff";
+  ctx.beginPath();
+  ctx.arc(x, y, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#bcd0ee";
+  ctx.beginPath();
+  ctx.arc(x + 1.5, y + 1.5, 4.2, -0.2, 1.8);
+  ctx.fill();
   ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(x - 2, y - 2, 1.6 + 0.3 * Math.sin(temps * 10), 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function textes(ctx, decor, cam, reel) {
+  decor.textes = decor.textes.filter((t) => {
+    const age = reel - t.debut;
+    if (age > t.duree) return false;
+    const entree = Math.min(1, age / 0.12);
+    const taille = 13 + 9 * (1 - (1 - entree) ** 3);
+    ctx.save();
+    ctx.globalAlpha = age > t.duree - 0.3 ? (t.duree - age) / 0.3 : 1;
+    ctx.translate(borne(t.x, 50, LARGEUR - 50), HAUTEUR - (t.y + age * 26 - cam));
+    ctx.rotate(-0.06);
+    ctx.font = `900 ${taille}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(40, 10, 20, 0.75)";
+    ctx.strokeText(t.texte, 0, 0);
+    ctx.fillStyle = t.couleur;
+    ctx.fillText(t.texte, 0, 0);
+    ctx.restore();
+    return true;
+  });
+}
+
+function impact(ctx, decor, cam, reel) {
+  const flash = decor.flash;
+  if (!flash) return;
+  const t = (reel - flash.debut) / DUREE_FLASH;
+  if (t > 1.6) {
+    decor.flash = null;
+    return;
+  }
+  const x = flash.x;
+  const y = HAUTEUR - (flash.y - cam);
+  if (t < 0.4) {
+    ctx.save();
+    ctx.globalCompositeOperation = "difference";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, LARGEUR, HAUTEUR);
+    ctx.restore();
+  } else {
+    const k = Math.max(0, 1 - (t - 0.4) / 1.2);
+    ctx.fillStyle = `rgba(255, 248, 225, ${0.5 * k})`;
+    ctx.fillRect(0, 0, LARGEUR, HAUTEUR);
+  }
+  const k = Math.max(0, 1 - t / 1.6);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = `rgba(255, 220, 120, ${0.9 * k})`;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 14; i += 1) {
+    const angle = (i / 14) * Math.PI * 2 + 0.2;
+    const debut = 14 + t * 40;
+    const fin = debut + 22 + (i % 3) * 14;
+    ctx.lineWidth = i % 2 ? 1.5 : 3;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(angle) * debut, Math.sin(angle) * debut);
+    ctx.lineTo(Math.cos(angle) * fin, Math.sin(angle) * fin);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = `rgba(255, 255, 255, ${k})`;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 10 + t * 34, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function particules(ctx, decor, cam, dt) {
   decor.particules = decor.particules.filter((p) => {
     p.vie += dt;
     if (p.vie > p.duree) return false;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vy -= 260 * dt;
+    p.vy -= (p.gravite ?? 260) * dt;
+    ctx.fillStyle = p.couleur ?? "#ffffff";
     ctx.globalAlpha = 1 - p.vie / p.duree;
     ctx.beginPath();
     ctx.arc(p.x, HAUTEUR - (p.y - cam), p.rayon, 0, Math.PI * 2);
@@ -502,14 +864,19 @@ function particules(ctx, decor, cam, dt) {
   ctx.globalAlpha = 1;
 }
 
+const BORD_NEIGE = 10;
+
 function neige(ctx, decor, cam, dt, temps) {
-  const montee = cam - decor.camPrecedente;
+  let montee = cam - decor.camPrecedente;
   decor.camPrecedente = cam;
+  if (Math.abs(montee) > HAUTEUR / 2) montee = 0;
   for (const f of decor.flocons) {
     f.y += f.v * dt + montee * f.parallaxe;
     f.x += Math.cos(temps * 0.8 + f.phase) * f.ampleur * dt;
-    if (f.y > HAUTEUR + 6) Object.assign(f, nouveauFlocon(decor.r, false));
-    if (f.y < -10) f.y = HAUTEUR + 5;
+    if (f.y < -BORD_NEIGE || f.y > HAUTEUR + BORD_NEIGE) {
+      const y = mod(f.y + BORD_NEIGE, HAUTEUR + 2 * BORD_NEIGE) - BORD_NEIGE;
+      Object.assign(f, nouveauFlocon(decor.r, y));
+    }
     f.x = mod(f.x, LARGEUR);
     ctx.fillStyle = `rgba(255, 255, 255, ${f.parallaxe > 0.5 ? 0.9 : 0.55})`;
     ctx.beginPath();
@@ -527,9 +894,21 @@ function texte(ctx, contenu, x, y, taille, align) {
   ctx.fillText(contenu, x, y);
 }
 
-export function dessiner(ctx, decor, etat, { dt, temps, record, hud }) {
+export function dessiner(ctx, decor, etat, { dt, temps, reel = temps, record, hud, fige = false }) {
   const echelle = ctx.canvas.width / LARGEUR;
-  ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+  let dx = 0;
+  let dy = 0;
+  const secousse = decor.secousse;
+  if (secousse) {
+    const t = (reel - secousse.debut) / secousse.duree;
+    if (t > 1) decor.secousse = null;
+    else if (t >= 0) {
+      const force = secousse.force * (1 - t);
+      dx = (decor.r() - 0.5) * 2 * force;
+      dy = (decor.r() - 0.5) * 2 * force;
+    }
+  }
+  ctx.setTransform(echelle, 0, 0, echelle, dx * echelle, dy * echelle);
   const cam = etat.cam;
   const ecranY = (y) => HAUTEUR - (y - cam);
 
@@ -543,17 +922,31 @@ export function dessiner(ctx, decor, etat, { dt, temps, record, hud }) {
     else branche(ctx, p, ecranY(p[2]), temps, decor);
   }
 
+  for (const [id, x, y] of etat.ennemis ?? []) {
+    bonhomme(ctx, x, ecranY(y), temps, id);
+  }
+  for (const [, x, y, renvoyee] of etat.boules ?? []) {
+    if (renvoyee && dt > 0) {
+      decor.particules.push({ x, y, vx: 0, vy: 0, vie: 0, duree: 0.25, rayon: 2.6, couleur: OR, gravite: 0 });
+    }
+  }
   particules(ctx, decor, cam, dt);
+  for (const [, x, y, renvoyee] of etat.boules ?? []) {
+    bouleDeNeige(ctx, x, ecranY(y), renvoyee, temps);
+  }
+  const cligne = !fige && mod(temps, 3.7) < 0.12;
   for (const decalage of [0, -LARGEUR, LARGEUR]) {
     const x = etat.x + decalage;
     if (x < -30 || x > LARGEUR + 30) continue;
-    lutin(ctx, x, ecranY(etat.y), etat.dir, etat.vy, temps, etat.tenue);
+    lutin(ctx, x, ecranY(etat.y), etat.dir, etat.vy, cligne, etat.tenue);
   }
   if (etat.tenue?.nom) {
     const x = borne(etat.x, 40, LARGEUR - 40);
     texte(ctx, etat.tenue.nom, x, ecranY(etat.y) - 80, 11, "center");
   }
   neige(ctx, decor, cam, dt, temps);
+  textes(ctx, decor, cam, reel);
+  impact(ctx, decor, cam, reel);
 
   if (hud) {
     texte(ctx, "SCORE", 14, 24, 10, "left");

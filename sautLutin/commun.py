@@ -35,6 +35,7 @@ _CONSEILS = {
     "ZeroDivisionError": "Tu divises par zéro.",
     "RecursionError": "Ta fonction s'appelle elle-même sans fin.",
     "ValueError": "Une valeur n'est pas acceptée : avec random.randint(a, b), a doit être plus petit que b.",
+    "AttributeError": "Cet objet n'a pas cet attribut : vérifie l'orthographe, et crée-le dans __init__ avec self.nom = valeur.",
 }
 
 
@@ -44,9 +45,33 @@ def _saut_nombre_texte(valeur):
     return str(valeur)
 
 
+def _saut_est_objet(valeur):
+    if isinstance(valeur, type):
+        return True
+    if valeur is None or isinstance(valeur, (bool, int, float, str, tuple, list, dict, set)):
+        return False
+    return hasattr(valeur, "__dict__")
+
+
 def _saut_valeur_texte(valeur):
+    if isinstance(valeur, type):
+        return f"la classe {valeur.__name__}"
+    if _saut_est_objet(valeur):
+        return f"un objet {type(valeur).__name__}"
     texte = _saut_nombre_texte(valeur) if isinstance(valeur, (int, float)) else repr(valeur)
     return texte if len(texte) <= 40 else texte[:37] + "…"
+
+
+def _saut_probleme_objet(valeur):
+    if isinstance(valeur, type):
+        return f"c'est la classe elle-même. Pour créer un objet, appelle-la : {valeur.__name__}(x, y)."
+    for attribut in ("x", "y"):
+        if not hasattr(valeur, attribut):
+            return f"cet objet n'a pas d'attribut {attribut}. Dans __init__, écris self.{attribut} = {attribut}."
+        probleme = _saut_probleme_nombre(getattr(valeur, attribut))
+        if probleme:
+            return f"son attribut {attribut} vaut {_saut_valeur_texte(getattr(valeur, attribut))} : {probleme}."
+    return None
 
 
 def _saut_appel_texte(nom, args):
@@ -109,6 +134,23 @@ def _saut_probleme_nombre(valeur):
 
 
 def _saut_forme(nom, args, valeur, forme):
+    if forme == "rien":
+        return valeur, None
+    if forme in ("objet", "objet_ou_rien") or (forme == "branche" and _saut_est_objet(valeur)):
+        if valeur is None:
+            if forme == "objet_ou_rien":
+                return None, None
+            return None, f"{_saut_appel_texte(nom, args)} n'a rien renvoyé. As-tu oublié return ?"
+        if not _saut_est_objet(valeur):
+            return None, f"{_saut_appel_texte(nom, args)} a renvoyé {_saut_valeur_texte(valeur)} : il faut renvoyer un objet, créé avec sa classe."
+        probleme = _saut_probleme_objet(valeur)
+        if probleme:
+            return None, f"{_saut_appel_texte(nom, args)} a renvoyé {_saut_valeur_texte(valeur)} : {probleme}"
+        return valeur, None
+    if forme == "branche":
+        forme = "paire"
+    if forme == "paire" and _saut_est_objet(valeur) and _saut_probleme_objet(valeur) is None:
+        return (float(valeur.x), float(valeur.y)), None
     if forme == "booleen":
         if isinstance(valeur, bool):
             return valeur, None
@@ -132,25 +174,47 @@ def _saut_forme(nom, args, valeur, forme):
     return float(valeur), None
 
 
-def _saut_appeler(fonctions, nom, args, fichier, decalage, code=None, forme="nombre"):
-    args = tuple(
+def _saut_entiers(args):
+    return tuple(
         int(arg) if isinstance(arg, float) and arg.is_integer() else arg
         for arg in args
     )
-    fonction = fonctions.get(nom)
-    if fonction is None:
-        return None, f"la fonction {nom} n'existe pas. Garde la ligne « def {nom}(...): » dans ton code."
-    if not callable(fonction):
-        return None, f"{nom} doit être une fonction, écrite avec « def {nom}(...): »."
+
+
+def _saut_executer(fonction, nom, args, fichier, decalage, code, forme, methode=False):
     try:
         valeur = fonction(*args)
     except KeyboardInterrupt:
         raise
     except BaseException as exc:
-        return None, f"{_saut_appel_texte(nom, args)} a planté.\n" + _saut_erreur(
+        texte = f"{_saut_appel_texte(nom, args)} a planté.\n" + _saut_erreur(
             exc, fichier, decalage, code
         )
+        if methode and isinstance(exc, TypeError) and "positional argument" in str(exc):
+            texte += f"\nDans une classe, chaque méthode commence par le paramètre self : def {nom.split('.')[-1]}(self, ...):"
+        return None, texte
     return _saut_forme(nom, args, valeur, forme)
+
+
+def _saut_appeler(fonctions, nom, args, fichier, decalage, code=None, forme="nombre"):
+    args = _saut_entiers(args)
+    fonction = fonctions.get(nom)
+    if fonction is None:
+        return None, f"la fonction {nom} n'existe pas. Garde la ligne « def {nom}(...): » dans ton code."
+    if not callable(fonction):
+        return None, f"{nom} doit être une fonction, écrite avec « def {nom}(...): »."
+    return _saut_executer(fonction, nom, args, fichier, decalage, code, forme)
+
+
+def _saut_appeler_methode(objet, nom, args, fichier, decalage, code=None, forme="nombre"):
+    args = _saut_entiers(args)
+    classe = type(objet).__name__
+    methode = getattr(objet, nom, None)
+    if methode is None:
+        return None, f"la classe {classe} n'a pas de méthode {nom}. Ajoute « def {nom}(self, ...): » dans la classe."
+    if not callable(methode):
+        return None, f"{classe}.{nom} doit être une méthode, écrite avec « def {nom}(self, ...): »."
+    return _saut_executer(methode, f"{classe}.{nom}", args, fichier, decalage, code, forme, True)
 
 
 def _saut_mesurer(appeler):

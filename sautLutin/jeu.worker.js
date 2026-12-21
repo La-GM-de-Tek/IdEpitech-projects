@@ -39,5 +39,5 @@ self.onmessage = ({ data: msg }) => {
   if (!api) return;
   if (msg.type === "demarrer") repondre(msg.id, () => api.demarrer(msg.code));
   else if (msg.type === "tick")
-    repondre(msg.id, () => api.tick(msg.n, msg.touche));
+    repondre(msg.id, () => api.tick(msg.n, msg.touche, Boolean(msg.espace)));
 };
